@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kvíz súboj</title>
+<meta name="claude:search" content="Párty vedomostný kvíz pre 1 až 6 hráčov v slovenčine. Hráči sa striedajú, vyberú kategóriu a obtiažnosť za 1 až 3 body a odpovedajú na otázky so štyrmi možnosťami. Voliteľný časovač, 50:50 pomoc, série, vlastné otázky. Podobá sa na Riskuj alebo Trivial Pursuit.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* ===== VZHĽAD (CSS) =====
+   Farby meníš v :root nižšie: --bg pozadie, --card karty, --ac hlavná farba (tyrkys), --y žltá, --r ružová.
+   Veľkosť písma: v h1 a .q (hodnota clamp). Písmo: --f. Vylepšená grafika je v bloku na konci štýlov. */
+:root{color-scheme:dark;--bg:#160f2e;--card:#2a1d55;--card2:#352669;--tx:#f6f1ff;--mut:#a99ed4;--ac:#35e0c2;--y:#ffcf3f;--r:#ff5a7e;--ok:#3ddc84;--no:#ff5a5a;--f:'Fredoka',ui-rounded,'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{min-height:100%}
+body{font-family:var(--f);color:var(--tx);background:radial-gradient(900px 500px at 10% -10%,#4a2a9a55,transparent),radial-gradient(700px 500px at 100% 100%,#14a8a044,transparent),var(--bg);padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#app{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+h1{font-size:clamp(2.2rem,9vw,3.4rem);font-weight:700;letter-spacing:-.02em;line-height:1;text-align:center;background:linear-gradient(90deg,var(--ac),var(--y),var(--r));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--mut);margin:6px 0 18px}
+h2{font-size:1.15rem;font-weight:600}
+section{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px}
+section h2{margin-bottom:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:44px;padding:10px 0;border-radius:12px;background:var(--card2);font-weight:600}
+.seg button.on{background:var(--ac);color:#10102a}
+.lbl{color:var(--mut);font-size:.9rem;margin:12px 0 6px}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.names label{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:14px;padding:6px 10px;border-left:6px solid var(--c)}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--card2);border:2px solid transparent;border-radius:12px;padding:10px;width:100%;margin-bottom:8px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac)}
+.names input{background:none;margin:0;padding:6px 0}
+.tg{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 12px;border-radius:12px;background:var(--card2);margin-bottom:6px;text-align:left}
+.tg i{width:44px;height:26px;border-radius:13px;background:#00000055;position:relative;flex:none;transition:.2s}
+.tg i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on i{background:var(--ac)}.tg.on i:after{left:21px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:8px 12px;border-radius:20px;background:var(--card2);opacity:.5}
+.chips button.on{opacity:1;background:var(--r)}
+.big{display:block;width:100%;padding:16px;border-radius:18px;font-size:1.3rem;font-weight:700;background:linear-gradient(90deg,var(--ac),#7be86c);color:#10102a;box-shadow:0 6px 0 #0c8a78;margin:8px 0 14px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #0c8a78}
+.ghost{padding:12px 16px;border-radius:14px;background:var(--card2);font-weight:600}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns .ghost{flex:1}
+#pb{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-bottom:14px}
+#pb:empty{display:none}
+.pl{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:16px;background:var(--card);border:3px solid transparent;opacity:.6;transition:.25s}
+.pl b{font-size:1.6rem;font-weight:400}.pl span{font-size:.8rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl em{font-style:normal;font-size:1.5rem;font-weight:700;color:var(--c)}
+.pl i{position:absolute;top:2px;right:6px;font-size:.7rem;font-style:normal}
+.pl.act{opacity:1;border-color:var(--c);transform:scale(1.07);box-shadow:0 0 22px var(--c);background:var(--card2)}
+.turn{text-align:center;margin:6px 0 14px;padding:14px;border-radius:18px;background:var(--card);border-bottom:5px solid var(--c)}
+.turn small{color:var(--mut)}
+.grid{display:grid;gap:8px}
+.cr{display:grid;grid-template-columns:1fr repeat(3,64px);gap:8px;align-items:center;background:var(--card);padding:8px 8px 8px 14px;border-radius:18px}
+.cn{font-weight:600;font-size:1.05rem}
+.pt{height:64px;border-radius:16px;font-size:1.8rem;font-weight:700;background:var(--card2);position:relative;transition:.15s}
+.pt:nth-of-type(1){color:var(--ac)}.pt:nth-of-type(2){color:var(--y)}.pt:nth-of-type(3){color:var(--r)}
+.pt small{position:absolute;bottom:3px;right:7px;font-size:.65rem;color:var(--mut);font-weight:400}
+.pt:not(:disabled):hover,.pt:not(:disabled):active{transform:scale(1.08);background:#463a85}
+.pt:disabled{opacity:.25}
+.hint{text-align:center;color:var(--mut);font-size:.85rem;margin-top:12px}
+.qh{display:flex;justify-content:space-between;margin-bottom:10px}
+.chip{padding:6px 14px;border-radius:20px;background:var(--card2);font-weight:600}
+.tb{position:relative;height:22px;border-radius:11px;background:var(--card);overflow:hidden;margin-bottom:14px}
+.tb i{display:block;height:100%;width:100%;background:var(--ac);transition:width .1s linear}
+.tb b{position:absolute;inset:0;text-align:center;font-size:.85rem;line-height:22px;color:#10102a}
+.tb.low i{background:var(--r)}.tb.low{animation:pulse .6s infinite}
+@keyframes pulse{50%{transform:scale(1.02)}}
+.q{font-size:clamp(1.3rem,5vw,1.8rem);line-height:1.25;margin:10px 0 18px;text-align:center;min-height:3.4em}
+.ans{display:grid;gap:10px}
+.ans button{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--card);font-size:1.1rem;text-align:left;border:3px solid transparent;transition:.15s}
+.ans button:not(:disabled):active{transform:scale(.98)}
+.ans kbd{font:700 1rem var(--f);width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;flex:none}
+.ans .ok{background:#1d6e44;border-color:var(--ok)}.ans .no{background:#7a2438;border-color:var(--no)}
+.ans .gone{opacity:.15}
+#llb{margin-top:14px;width:100%}
+.res{margin-top:16px;padding:14px;border-radius:18px;text-align:center;animation:pop .3s}
+.res.g{background:#1d6e44}.res.b{background:#7a2438}
+.res b{display:block;font-size:1.4rem}.res button{margin-top:10px;padding:10px 28px;border-radius:14px;background:#ffffff26;font-weight:600}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.end{text-align:center}.trophy{font-size:5rem;animation:pop .6s}
+.rank{list-style:none;padding:0;margin:18px 0}
+.rank li{display:grid;grid-template-columns:34px 1fr auto 56px;align-items:center;gap:8px;text-align:left;background:var(--card);padding:12px;border-radius:16px;margin-bottom:8px;border-left:8px solid var(--c)}
+.rank li:first-child{background:var(--card2);box-shadow:0 0 24px #ffcf3f44}
+.rank small{color:var(--mut)}.rank em{font-style:normal;font-size:1.6rem;font-weight:700;text-align:right;color:var(--c)}
+#m{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px;z-index:9}
+.mb{background:var(--bg);border-radius:22px;padding:18px;width:100%;max-width:560px;border:2px solid var(--card2)}
+.mb h3{margin:14px 0 8px;font-size:1rem}
+.ea{display:flex;align-items:center;gap:8px}.ea input[type=radio]{width:22px;margin:0 0 8px;accent-color:var(--ac)}
+@media(max-width:420px){.cr{grid-template-columns:1fr repeat(3,54px);padding-left:10px}.pt{height:54px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== VYLEPŠENÁ GRAFIKA (animácie, sklo, 3D tlačidlá) – môžeš celý blok zmazať, hra bude fungovať ďalej ===== */
+body::before,body::after{content:"";position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.35;animation:drift 18s ease-in-out infinite alternate}
+body::before{background:#7b4dff;top:-25vmax;left:-20vmax}
+body::after{background:#00c9b0;bottom:-28vmax;right:-22vmax;animation-delay:-9s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+h1{text-shadow:0 0 40px #35e0c255;filter:drop-shadow(0 4px 0 #0005)}
+h1::before{content:"🧠";display:block;font-size:.65em;-webkit-text-fill-color:initial;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(6deg)}}
+section,.mb{background:linear-gradient(160deg,#37286f,#291c56);border:1px solid #ffffff1c;box-shadow:0 10px 30px #0005,inset 0 1px 0 #ffffff1a}
+.seg button,.tg,.chips button{transition:transform .12s,background .2s}
+.seg button:active,.tg:active,.chips button:active{transform:scale(.95)}
+.seg button.on{box-shadow:0 0 16px #35e0c288}
+.big{position:relative;overflow:hidden}
+.big::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff77,transparent);transform:skewX(-20deg);animation:shine 3.2s infinite}
+@keyframes shine{60%,100%{left:130%}}
+.cr{background:linear-gradient(90deg,#3a2b78,#2a1d55);border:1px solid #ffffff14;box-shadow:0 4px 0 #0004}
+.pt{background:linear-gradient(180deg,#4a3b92,#352669);box-shadow:0 4px 0 #1a1038;border:1px solid #ffffff1f}
+.pt:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #1a1038}
+.pt:not(:disabled):hover{box-shadow:0 4px 0 #1a1038,0 0 18px currentColor}
+.pl{background:linear-gradient(180deg,#34266b,#2a1d55);box-shadow:0 4px 0 #0004}
+.pl.act{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 36px var(--c)}}
+.turn{background:linear-gradient(90deg,#3a2b78,#2a1d55);box-shadow:0 6px 20px #0004;animation:pop .35s}
+.q{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:20px;padding:20px 14px;display:flex;align-items:center;justify-content:center;animation:pop .35s}
+.ans button{background:linear-gradient(180deg,#352669,#2a1d55);box-shadow:0 4px 0 #1a1038;animation:slide .4s both}
+.ans button:nth-child(2){animation-delay:.07s}.ans button:nth-child(3){animation-delay:.14s}.ans button:nth-child(4){animation-delay:.21s}
+.ans button:not(:disabled):hover{border-color:var(--ac);box-shadow:0 4px 0 #1a1038,0 0 18px #35e0c255}
+.ans .ok{animation:pop .3s}.ans .no{animation:shake .35s}
+@keyframes slide{from{opacity:0;transform:translateX(-24px)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.tb{box-shadow:inset 0 2px 6px #0006}
+.tb i{background:linear-gradient(90deg,#35e0c2,#7be86c)}.tb.low i{background:linear-gradient(90deg,#ff5a7e,#ff9a3d)}
+.rank li{animation:slide .5s both}.rank li:nth-child(2){animation-delay:.12s}.rank li:nth-child(3){animation-delay:.24s}
+.trophy{animation:pop .6s,bob 2.4s 1s ease-in-out infinite;filter:drop-shadow(0 0 24px #ffcf3f)}
+.cf{position:fixed;top:-40px;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+</style></head><body>
+<div id="app"><div id="pb"></div><div id="v"></div></div>
+<div id="m" hidden></div>
+<script>
+/* ###################################################################
+   ##                                                               ##
+   ##   ★★★  DATABÁZA OTÁZOK – TU PRIDÁVAJ SVOJE OTÁZKY  ★★★        ##
+   ##                                                               ##
+   ###################################################################
+   Každá otázka je jeden riadok v tvare:
+     {c:"Kategória", p:1, q:"Znenie otázky?", a:["A","B","C","D"], k:1},
+   c = názov kategórie (nová kategória vznikne sama, stačí napísať nový názov)
+   p = body a náročnosť: 1 = ľahká, 2 = stredná, 3 = ťažká
+   q = text otázky (v úvodzovkách)
+   a = presne 4 odpovede v úvodzovkách, oddelené čiarkou
+   k = číslo správnej odpovede: 0 = prvá, 1 = druhá, 2 = tretia, 3 = štvrtá
+   DÔLEŽITÉ: za každým riadkom musí byť čiarka. Text nepíš s úvodzovkou " vnútri.
+   TIP: vlastné ikony kategórií pridáš nižšie v premennej ICON.
+   Odporúčanie: pre každú kategóriu aspoň 2 otázky na každú hodnotu 1, 2, 3.
+   Celé bloky otázok vkladaj na miesto označené "VLOŽ SEM" na konci poľa. */
+const QUESTIONS=[
+/* ----- Kategória: Geografia ----- */
+{c:"Geografia",p:1,q:"Ktoré je hlavné mesto Slovenska?",a:["Košice","Bratislava","Žilina","Nitra"],k:1},
+{c:"Geografia",p:1,q:"Na ktorom kontinente leží Egypt?",a:["Ázia","Európa","Afrika","Austrália"],k:2},
+{c:"Geografia",p:2,q:"Ktorá rieka je najdlhšia v Európe?",a:["Dunaj","Volga","Rýn","Visla"],k:1},
+{c:"Geografia",p:2,q:"Ktoré mesto je hlavným mestom Austrálie?",a:["Sydney","Melbourne","Canberra","Perth"],k:2},
+{c:"Geografia",p:3,q:"Ktorá krajina má na svete najviac jazier?",a:["Fínsko","Kanada","Rusko","Brazília"],k:1},
+{c:"Geografia",p:3,q:"Aké je hlavné mesto Kanady?",a:["Toronto","Vancouver","Montreal","Ottawa"],k:3},
+/* ----- Kategória: História ----- */
+{c:"História",p:1,q:"Kto bol prvým prezidentom USA?",a:["Lincoln","Jefferson","Washington","Adams"],k:2},
+{c:"História",p:1,q:"V ktorom roku vznikla samostatná Slovenská republika?",a:["1989","1993","1998","2004"],k:1},
+{c:"História",p:2,q:"V ktorom roku padol Berlínsky múr?",a:["1985","1987","1989","1991"],k:2},
+{c:"História",p:2,q:"Kto objavil Ameriku v roku 1492?",a:["Magalhães","Kolumbus","Vasco da Gama","Cook"],k:1},
+{c:"História",p:3,q:"Ktorého cisára porazili pri Waterloo?",a:["Napoleona","Karola V.","Fridricha II.","Alexandra I."],k:0},
+{c:"História",p:3,q:"Ktorý knieža pozval na Veľkú Moravu Cyrila a Metoda?",a:["Svätopluk","Mojmír","Rastislav","Pribina"],k:2},
+/* ----- Kategória: Veda ----- */
+{c:"Veda",p:1,q:"Aká je chemická značka vody?",a:["CO2","H2O","O2","NaCl"],k:1},
+{c:"Veda",p:1,q:"Koľko planét má Slnečná sústava?",a:["7","8","9","10"],k:1},
+{c:"Veda",p:2,q:"Ktorý plyn tvorí najväčšiu časť zemskej atmosféry?",a:["Kyslík","Dusík","Argón","Vodík"],k:1},
+{c:"Veda",p:2,q:"Ktorá planéta je najväčšia?",a:["Saturn","Neptún","Jupiter","Zem"],k:2},
+{c:"Veda",p:3,q:"Aká je chemická značka zlata?",a:["Ag","Gd","Go","Au"],k:3},
+{c:"Veda",p:3,q:"Aká je približná rýchlosť svetla?",a:["30 000 km/s","300 000 km/s","3 000 000 km/s","3 000 km/s"],k:1},
+/* ----- Kategória: Šport ----- */
+{c:"Šport",p:1,q:"Koľko hráčov má futbalový tím na ihrisku?",a:["9","10","11","12"],k:2},
+{c:"Šport",p:1,q:"Koľko kruhov má olympijská vlajka?",a:["4","5","6","7"],k:1},
+{c:"Šport",p:2,q:"Kde sa konali olympijské hry v roku 2016?",a:["Londýn","Peking","Rio de Janeiro","Tokio"],k:2},
+{c:"Šport",p:2,q:"Koľko bodov sa dáva za kôš spoza trojbodovej čiary?",a:["2","3","4","5"],k:1},
+{c:"Šport",p:3,q:"V ktorom roku získalo Slovensko zlato na MS v hokeji?",a:["1998","2002","2010","2015"],k:1},
+{c:"Šport",p:3,q:"Ktorá krajina vyhrala MS vo futbale v roku 2014?",a:["Brazília","Argentína","Španielsko","Nemecko"],k:3},
+/* ----- Kategória: Zábava ----- */
+{c:"Zábava",p:1,q:"Akej farby je Pikachu?",a:["Modrej","Červenej","Žltej","Zelenej"],k:2},
+{c:"Zábava",p:1,q:"Koľko strún má klasická gitara?",a:["4","5","6","8"],k:2},
+{c:"Zábava",p:2,q:"Kto namaľoval Monu Lisu?",a:["Michelangelo","Leonardo da Vinci","Rembrandt","Picasso"],k:1},
+{c:"Zábava",p:2,q:"Do akej školy chodí Harry Potter?",a:["Rokfort","Kruval","Bradavice","Salem"],k:0},
+{c:"Zábava",p:3,q:"Kto napísal Hamleta?",a:["Dickens","Goethe","Shakespeare","Moliere"],k:2},
+{c:"Zábava",p:3,q:"Kto je autorom knihy Hobit?",a:["C. S. Lewis","J. R. R. Tolkien","J. K. Rowlingová","R. Dahl"],k:1},
+
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  ⬇⬇⬇  VLOŽ SEM ĎALŠIE OTÁZKY (celé bloky naraz)  ⬇⬇⬇         ║
+   ║  Skopíruj riadky v rovnakom tvare ako vyššie a vlož ich      ║
+   ║  PRESNE POD tento rámik. Nezabudni na čiarku na konci        ║
+   ║  každého riadku.                                             ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+
+/* ⬆⬆⬆  KONIEC OTÁZOK – pod túto čiaru už nič nevkladaj  ⬆⬆⬆ */
+];
+
+/* ###################################################################
+   ##   KÓD HRY – nižšie už nemusíš nič meniť (len ak chceš)        ##
+   ################################################################### */
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* IKONY KATEGÓRIÍ: "Názov kategórie":"emoji". Ak kategória nemá ikonu, použije sa 🎯. Sem pridaj ikony pre svoje nové kategórie. */
+const ICON={"Geografia":"🌍","História":"🏛️","Veda":"🔬","Šport":"⚽","Zábava":"🎬"};
+/* HRÁČI: AV = emoji hráčov, COL = ich farby (poradie 1. až 6. hráč). Môžeš zmeniť na iné emoji alebo hex farby. */
+const AV=["🦊","🐼","🐸","🦄","🐙","🦁"],COL=["#ff5a7e","#35e0c2","#ffcf3f","#9b7bff","#ff9a3d","#5ac8ff"];
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* PREDVOLENÉ NASTAVENIA HRY (po prvej hre si hra pamätá posledné zvolené):
+   n = počet hráčov, rounds = počet kôl, timer = časovač áno/nie, secs = sekúnd na otázku,
+   timeBonus = bonus za rýchlu odpoveď, penalty = mínus bod za chybu, streak = bonus za sériu,
+   shuffle = miešanie odpovedí, lifeline = pomoc 50:50, sound = zvuky */
+let S=Object.assign({n:2,names:[],timer:true,secs:20,rounds:5,timeBonus:true,penalty:false,streak:true,shuffle:true,lifeline:true,sound:true,cats:null},ld("kviz_S",{}));
+let custom=ld("kviz_C",[]),G=null;
+const all=()=>QUESTIONS.concat(custom),cats=()=>[...new Set(all().map(q=>q.c))],save=()=>sv("kviz_S",S);
+/* ZVUKY: beep(frekvencia Hz, trvanie s, typ vlny). good() = správne, bad() = zle. Tu upravíš tóny. */
+let ac;function beep(f,d=.15,t="sine"){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+const good=()=>{beep(660,.12);setTimeout(()=>beep(880,.2),110)},bad=()=>beep(180,.35,"sawtooth");
+const stop=()=>{clearInterval(G&&G.tm);clearTimeout(G&&G.nt)};
+/* Pomocné tlačidlá do nastavení: tg = prepínač áno/nie, sg = výber z čísel */
+const tg=(k,t)=>`<button class="tg ${S[k]?"on":""}" data-a=tg data-k=${k}>${t}<i></i></button>`;
+const sg=(k,vals,t)=>`<div class=lbl>${t}</div><div class=seg>${vals.map(v=>`<button class="${S[k]==v?"on":""}" data-a=set data-k=${k} data-v=${v}>${v}</button>`).join("")}</div>`;
+
+/* OBRAZOVKA NASTAVENÍ: tu pridáš ďalšie voľby (napr. tg("nazov","Text") vytvorí nový prepínač) */
+function setup(){
+ G=null;$("#pb").innerHTML="";const cs=cats(),sel=S.cats||cs;
+ $("#v").innerHTML=`<h1>Kvíz súboj</h1><p class=sub>Kto vie najviac? Otázok v databáze: ${all().length}</p>
+ <section><h2>Počet hráčov</h2><div class=seg>${[1,2,3,4,5,6].map(n=>`<button class="${S.n==n?"on":""}" data-a=n data-v=${n}>${n}</button>`).join("")}</div>
+ <div class=names>${[...Array(S.n)].map((_,i)=>`<label style="--c:${COL[i]}"><span>${AV[i]}</span><input maxlength=12 data-i=${i} placeholder="Hráč ${i+1}" value="${esc(S.names[i]||"")}"></label>`).join("")}</div></section>
+ <section><h2>Nastavenia hry</h2>${sg("rounds",[3,5,10,15],"Počet kôl (v každom kole si zahrá každý hráč)")}
+ <div class=lbl>Pravidlá</div>${tg("timer","⏱️ Časovač na otázku")}${S.timer?sg("secs",[10,20,30,45],"Sekúnd na odpoveď")+`<div class=lbl></div>`+tg("timeBonus","⚡ Bonus +1 za rýchlu odpoveď"):""}
+ ${tg("penalty","➖ Mínus bod za zlú odpoveď")}${tg("streak","🔥 Bonus +1 za každú tretiu správnu v rade")}${tg("lifeline","✂️ Pomoc 50:50 (1× na hráča)")}${tg("shuffle","🔀 Miešať poradie odpovedí")}${tg("sound","🔊 Zvuky")}</section>
+ <section><h2>Kategórie</h2><div class=chips>${cs.map(c=>`<button class="${sel.includes(c)?"on":""}" data-a=cat data-c="${esc(c)}">${ICON[c]||"🎯"} ${esc(c)}</button>`).join("")}</div></section>
+ <button class=big data-a=start>Začať hru</button><button class="ghost" style="width:100%" data-a=edit>✏️ Vlastné otázky</button>`}
+
+/* ŠTART HRY: vytvorí hráčov (skóre, séria, pomoc 50:50) a zoznam otázok z vybraných kategórií */
+function start(){const cs=(S.cats&&S.cats.filter(c=>cats().includes(c)).length?S.cats:cats()).filter(c=>cats().includes(c));
+ G={pl:[...Array(S.n)].map((_,i)=>({n:(S.names[i]||"").trim()||"Hráč "+(i+1),e:AV[i],c:COL[i],s:0,st:0,ok:0,ll:S.lifeline?1:0})),pool:all().filter(q=>cs.includes(q.c)),cs,used:new Set(),t:0,tot:S.rounds*S.n};board()}
+const cur=()=>G.pl[G.t%G.pl.length],left=(c,p)=>G.pool.filter(q=>q.c==c&&q.p==p&&!G.used.has(q)).length;
+function bar(){$("#pb").innerHTML=G.pl.map((p,i)=>`<div class="pl ${i==G.t%G.pl.length?"act":""}" style="--c:${p.c}"><b>${p.e}</b><span>${esc(p.n)}</span><em>${p.s}</em>${p.st>1?`<i>🔥${p.st}</i>`:""}</div>`).join("")}
+/* TABUĽA VÝBERU: riadok = kategória, tlačidlá 1/2/3 = body. Malé číslo = zostávajúce otázky. */
+function board(){bar();const p=cur();
+ $("#v").innerHTML=`<div class=turn style="--c:${p.c}"><small>Kolo ${Math.floor(G.t/G.pl.length)+1} z ${S.rounds}</small><h2>${p.e} ${esc(p.n)}, vyber si otázku</h2></div>
+ <div class=grid>${G.cs.map(c=>`<div class=cr><span class=cn>${ICON[c]||"🎯"} ${esc(c)}</span>${[1,2,3].map(x=>{const n=left(c,x);return `<button class=pt data-a=pick data-c="${esc(c)}" data-p=${x} ${n?"":"disabled"}>${x}<small>${n}</small></button>`}).join("")}</div>`).join("")}</div>
+ <p class=hint>1 bod je ľahká otázka, 2 body stredná, 3 body ťažká. Malé číslo ukazuje, koľko otázok ešte zostáva.</p>`}
+/* OBRAZOVKA OTÁZKY: nadpis, časovač, 4 odpovede a tlačidlo 50:50 */
+function ask(){const {q,o,c,p}=G.q,pl=cur();
+ $("#v").innerHTML=`<div class=qh><span class=chip>${ICON[c]||"🎯"} ${esc(c)}</span><span class=chip style="background:var(--y);color:#241848">${p} ${p==1?"bod":"body"}</span></div>
+ ${S.timer?`<div class=tb><i id=tf></i><b id=tn>${S.secs}</b></div>`:""}
+ <h2 class=q>${esc(q.q)}</h2><div class=ans>${o.map((x,j)=>`<button data-a=ans data-i=${x.i}><kbd>${"ABCD"[j]}</kbd>${esc(x.t)}</button>`).join("")}</div>
+ ${pl.ll?`<button class=ghost id=llb data-a=ll>✂️ 50:50 (zostáva ${pl.ll})</button>`:""}`;
+ G.q.t0=Date.now();if(S.timer)G.tm=setInterval(tick,100)}
+function tick(){const l=S.secs-(Date.now()-G.q.t0)/1000,f=$("#tf");if(!f)return;f.style.width=Math.max(0,l/S.secs*100)+"%";$("#tn").textContent=Math.ceil(Math.max(l,0));f.parentNode.classList.toggle("low",l<6);if(l<=0)reply(-1)}
+/* VYHODNOTENIE ODPOVEDE: tu sa počítajú body (základ = hodnota otázky, bonus za rýchlosť +1,
+   bonus za sériu +1, penalizácia -1). Zmeň čísla tu, ak chceš iné bodovanie.
+   Číslo 2600 dole = po koľkých ms sa ťah sám prepne. */
+function reply(i){if(G.q.done)return;G.q.done=1;stop();const {q,p}=G.q,pl=cur(),ok=i==q.k,el=(Date.now()-G.q.t0)/1000;let gain=0,msg="";
+ document.querySelectorAll(".ans button").forEach(b=>{b.disabled=true;if(+b.dataset.i==q.k)b.classList.add("ok");else if(+b.dataset.i==i)b.classList.add("no")});
+ $("#llb")&&$("#llb").remove();
+ if(ok){gain=p;pl.st++;pl.ok++;if(S.timer&&S.timeBonus&&el<S.secs/2){gain++;msg+=" ⚡ rýchlo +1"}if(S.streak&&pl.st%3==0){gain++;msg+=" 🔥 séria +1"}good()}
+ else{pl.st=0;if(S.penalty){gain=-Math.min(pl.s,1);if(gain)msg+=" mínus bod"}bad()}
+ pl.s+=gain;bar();
+ $("#v").insertAdjacentHTML("beforeend",`<div class="res ${ok?"g":"b"}"><b>${i<0?"⏰ Čas vypršal":ok?"Správne!":"Nesprávne"}</b>${gain>=0?"+":""}${gain} b${msg}<br><button data-a=next>Ďalej</button></div>`);
+ G.nt=setTimeout(A.next,2600)}
+/* 🎉 KONFETY NA KONCI HRY: zmeň emoji v poli e alebo počet 50 */
+function confetti(){const e=["🎉","⭐","✨","🎊","🏆"];for(let i=0;i<50;i++){const x=document.createElement("span");x.className="cf";x.textContent=e[i%5];x.style.cssText=`left:${Math.random()*100}vw;animation-duration:${2.5+Math.random()*2.5}s;animation-delay:${Math.random()*1.5}s;font-size:${16+Math.random()*20}px`;document.body.appendChild(x);setTimeout(()=>x.remove(),7500)}}
+/* KONIEC HRY: víťaz, poradie, tlačidlá */
+function end(){stop();$("#pb").innerHTML="";const r=[...G.pl].sort((a,b)=>b.s-a.s),w=r.filter(p=>p.s==r[0].s);
+ $("#v").innerHTML=`<div class=end><div class=trophy>🏆</div><h1>${w.length>1?"Remíza!":esc(w[0].n)+" vyhráva!"}</h1>
+ <ol class=rank>${r.map((p,i)=>`<li style="--c:${p.c}"><span>${i+1}.</span><b>${p.e} ${esc(p.n)}</b><small>${p.ok} správne</small><em>${p.s}</em></li>`).join("")}</ol>
+ <div class=btns><button class=big data-a=start>Hrať znova</button></div><button class=ghost style="width:100%" data-a=home>Späť do nastavení</button></div>`;confetti();beep(523,.15);setTimeout(()=>beep(784,.3),160)}
+
+/* AKCIE TLAČIDIEL: každé tlačidlo má data-a="meno" a tu je jeho funkcia */
+const A={
+ n:b=>{S.n=+b.dataset.v;save();setup()},
+ set:b=>{S[b.dataset.k]=+b.dataset.v;save();setup()},
+ tg:b=>{S[b.dataset.k]=!S[b.dataset.k];save();setup()},
+ cat:b=>{let s=S.cats||cats();const c=b.dataset.c;s=s.includes(c)?s.filter(x=>x!=c):[...s,c];if(!s.length)return;S.cats=s;save();setup()},
+ start,home:setup,
+ pick:b=>{const c=b.dataset.c,p=+b.dataset.p,l=G.pool.filter(q=>q.c==c&&q.p==p&&!G.used.has(q));if(!l.length)return;
+  const q=l[Math.random()*l.length|0];G.used.add(q);let o=q.a.map((t,i)=>({t,i}));if(S.shuffle)o.sort(()=>Math.random()-.5);G.q={q,o,c,p};ask()},
+ ans:b=>reply(+b.dataset.i),
+ ll:()=>{const pl=cur();if(G.q.done||!pl.ll)return;pl.ll--;[...document.querySelectorAll(".ans button")].filter(b=>+b.dataset.i!=G.q.q.k).sort(()=>Math.random()-.5).slice(0,2).forEach(b=>{b.disabled=true;b.classList.add("gone")});$("#llb").remove()},
+ next:()=>{clearTimeout(G.nt);G.t++;G.pool.some(q=>!G.used.has(q))&&G.t<G.tot?board():end()},
+ edit:()=>{$("#m").hidden=false;$("#m").innerHTML=`<div class=mb><h2>Vlastné otázky</h2><div class=lbl>Pridaj otázku</div>
+  <input id=ec list=cl placeholder="Kategória"><datalist id=cl>${cats().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+  <select id=ep><option value=1>1 bod (ľahká)<option value=2>2 body (stredná)<option value=3>3 body (ťažká)</select>
+  <input id=eq placeholder="Znenie otázky">${[0,1,2,3].map(i=>`<label class=ea><input type=radio name=ek value=${i} ${i?"":"checked"}><input id=e${i} placeholder="Odpoveď ${"ABCD"[i]}${i?"":" (označená kruhom je správna)"}"></label>`).join("")}
+  <button class=big data-a=add>Pridať otázku</button><h3>Import a export (JSON)</h3>
+  <textarea id=ej rows=5>${esc(JSON.stringify(custom))}</textarea>
+  <div class=btns><button class=ghost data-a=savej>Uložiť JSON</button><button class=ghost data-a=close>Zavrieť</button></div><p id=em class=hint>Vlastných otázok: ${custom.length}</p></div>`},
+ add:()=>{const v=id=>$(id).value.trim(),a=[0,1,2,3].map(i=>v("#e"+i)),c=v("#ec"),q=v("#eq");
+  if(!c||!q||a.some(x=>!x)){$("#em").textContent="Vyplň kategóriu, otázku aj všetky štyri odpovede.";return}
+  custom.push({c,p:+$("#ep").value,q,a,k:+document.querySelector("[name=ek]:checked").value});sv("kviz_C",custom);A.edit();$("#em").textContent="Pridané. Vlastných otázok: "+custom.length},
+ savej:()=>{try{const j=JSON.parse($("#ej").value);if(!Array.isArray(j)||j.some(x=>!x.c||!x.q||!Array.isArray(x.a)||x.a.length!=4||!(x.p>=1&&x.p<=3)||!(x.k>=0&&x.k<4)))throw 0;custom=j;sv("kviz_C",j);$("#em").textContent="Uložené. Vlastných otázok: "+j.length}catch(e){$("#em").textContent="JSON nie je platný. Každá otázka potrebuje c, p (1 až 3), q, a (4 odpovede) a k (0 až 3)."}},
+ close:()=>{$("#m").hidden=true;if(!G)setup()}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&A[b.dataset.a])A[b.dataset.a](b)});
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.i!==undefined&&e.target.closest(".names")){S.names[+e.target.dataset.i]=e.target.value;save()}});
+setup();
+</script></body></html>
